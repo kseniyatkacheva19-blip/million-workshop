@@ -250,16 +250,10 @@
             <li>Обратная связь на получившиеся работы</li>
             <li>Скидки более 20% на дальнейшие курсы</li>
           </ul>
-          <form class="payform-tbank" name="payform-tbank" id="tbankPayForm" method="POST">
-            <input type="hidden" name="terminalkey" value="1788278749846" />
-            <input type="hidden" name="frame" value="false" />
-            <input type="hidden" name="language" value="ru" />
-            <input type="hidden" name="amount" value="990" />
-            <input type="hidden" name="order" id="tbankOrderId" value="" />
-            <input type="hidden" name="description" value="Участие в воркшопе «Нейрокреатор на миллион»" />
-            <input type="hidden" name="receipt" id="tbankReceipt" value="" />
-            <button type="submit" class="btn btn-red" style="width:100%; justify-content:center; border:none; cursor:pointer;">Занять место</button>
-            <p id="tbankPayError" style="display:none; margin-top:14px; font-size:13px; color:var(--red-bright); text-align:center;">Не удалось загрузить форму оплаты. Отключите блокировщик рекламы для этого сайта и обновите страницу, либо попробуйте другой браузер.</p>
+          <form id="tbankPayForm">
+            <input type="email" name="email" id="tbankEmail" required placeholder="Email для чека" class="price-email-input" />
+            <button type="submit" class="btn btn-red" id="tbankPayBtn" style="width:100%; justify-content:center; border:none; cursor:pointer;">Занять место</button>
+            <p id="tbankPayError" style="display:none; margin-top:14px; font-size:13px; color:var(--red-bright); text-align:center;"></p>
           </form>
         </div>
       </div>
@@ -392,41 +386,42 @@
 </div>
 
 <script src="script.js"></script>
-<script src="https://securepay.tinkoff.ru/html/payForm/js/tinkoff_v2.js"></script>
 <script>
-  var tbankOrderId = document.getElementById('tbankOrderId');
-  if (tbankOrderId) { tbankOrderId.value = 'ws-' + Date.now(); }
-
   var tbankForm = document.getElementById('tbankPayForm');
   if (tbankForm) {
     tbankForm.addEventListener('submit', function (e) {
       e.preventDefault();
 
-      if (typeof pay !== 'function') {
-        var err = document.getElementById('tbankPayError');
-        if (err) { err.style.display = 'block'; }
-        return;
-      }
+      var btn = document.getElementById('tbankPayBtn');
+      var errEl = document.getElementById('tbankPayError');
+      var email = document.getElementById('tbankEmail').value.trim();
 
-      var amountKopecks = Math.round(parseFloat(tbankForm.querySelector('input[name="amount"]').value) * 100);
-      var receipt = {
-        Taxation: "usn_income",
-        Items: [{
-          Name: "Участие в воркшопе «Нейрокреатор на миллион»",
-          Price: amountKopecks,
-          Quantity: 1,
-          Amount: amountKopecks,
-          Tax: "none"
-        }]
-      };
-      tbankForm.querySelector('input[name="receipt"]').value = JSON.stringify(receipt);
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Секунду…';
 
-      try {
-        pay(tbankForm);
-      } catch (err2) {
-        var errEl = document.getElementById('tbankPayError');
-        if (errEl) { errEl.style.display = 'block'; }
-      }
+      fetch('https://tbank-init-server.onrender.com/init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (data.Success && data.PaymentURL) {
+            window.location.href = data.PaymentURL;
+          } else {
+            errEl.textContent = 'Не удалось начать оплату: ' + (data.Message || 'попробуйте ещё раз чуть позже.');
+            errEl.style.display = 'block';
+            btn.disabled = false;
+            btn.textContent = 'Занять место';
+          }
+        })
+        .catch(function () {
+          errEl.textContent = 'Сервер оплаты сейчас недоступен (он может «просыпаться» до минуты после простоя) — попробуйте ещё раз через минуту.';
+          errEl.style.display = 'block';
+          btn.disabled = false;
+          btn.textContent = 'Занять место';
+        });
     });
   }
 </script>
