@@ -250,7 +250,7 @@
             <li>Обратная связь на получившиеся работы</li>
             <li>Скидки более 20% на дальнейшие курсы</li>
           </ul>
-          <form class="payform-tbank" name="payform-tbank" method="POST" onsubmit="prepareAndPay(this); return false;">
+          <form class="payform-tbank" name="payform-tbank" id="tbankPayForm" method="POST">
             <input type="hidden" name="terminalkey" value="1788278749846" />
             <input type="hidden" name="frame" value="false" />
             <input type="hidden" name="language" value="ru" />
@@ -259,6 +259,7 @@
             <input type="hidden" name="description" value="Участие в воркшопе «Нейрокреатор на миллион»" />
             <input type="hidden" name="receipt" id="tbankReceipt" value="" />
             <button type="submit" class="btn btn-red" style="width:100%; justify-content:center; border:none; cursor:pointer;">Занять место</button>
+            <p id="tbankPayError" style="display:none; margin-top:14px; font-size:13px; color:var(--red-bright); text-align:center;">Не удалось загрузить форму оплаты. Отключите блокировщик рекламы для этого сайта и обновите страницу, либо попробуйте другой браузер.</p>
           </form>
         </div>
       </div>
@@ -396,20 +397,37 @@
   var tbankOrderId = document.getElementById('tbankOrderId');
   if (tbankOrderId) { tbankOrderId.value = 'ws-' + Date.now(); }
 
-  function prepareAndPay(form) {
-    var amountKopecks = Math.round(parseFloat(form.querySelector('input[name="amount"]').value) * 100);
-    var receipt = {
-      Taxation: "usn_income",
-      Items: [{
-        Name: "Участие в воркшопе «Нейрокреатор на миллион»",
-        Price: amountKopecks,
-        Quantity: 1,
-        Amount: amountKopecks,
-        Tax: "none"
-      }]
-    };
-    form.querySelector('input[name="receipt"]').value = JSON.stringify(receipt);
-    pay(form);
+  var tbankForm = document.getElementById('tbankPayForm');
+  if (tbankForm) {
+    tbankForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+
+      if (typeof pay !== 'function') {
+        var err = document.getElementById('tbankPayError');
+        if (err) { err.style.display = 'block'; }
+        return;
+      }
+
+      var amountKopecks = Math.round(parseFloat(tbankForm.querySelector('input[name="amount"]').value) * 100);
+      var receipt = {
+        Taxation: "usn_income",
+        Items: [{
+          Name: "Участие в воркшопе «Нейрокреатор на миллион»",
+          Price: amountKopecks,
+          Quantity: 1,
+          Amount: amountKopecks,
+          Tax: "none"
+        }]
+      };
+      tbankForm.querySelector('input[name="receipt"]').value = JSON.stringify(receipt);
+
+      try {
+        pay(tbankForm);
+      } catch (err2) {
+        var errEl = document.getElementById('tbankPayError');
+        if (errEl) { errEl.style.display = 'block'; }
+      }
+    });
   }
 </script>
 </body>
