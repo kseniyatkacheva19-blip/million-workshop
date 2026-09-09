@@ -250,13 +250,15 @@
             <li>Обратная связь на получившиеся работы</li>
             <li>Скидки более 20% на дальнейшие курсы</li>
           </ul>
-          <form class="payform-tbank" name="payform-tbank" method="POST" onsubmit="pay(this); return false;">
+          <form class="payform-tbank" name="payform-tbank" method="POST" onsubmit="prepareAndPay(this); return false;">
             <input type="hidden" name="terminalkey" value="1788278749846" />
             <input type="hidden" name="frame" value="false" />
             <input type="hidden" name="language" value="ru" />
             <input type="hidden" name="amount" value="990" />
             <input type="hidden" name="order" id="tbankOrderId" value="" />
             <input type="hidden" name="description" value="Участие в воркшопе «Нейрокреатор на миллион»" />
+            <input type="hidden" name="receipt" id="tbankReceipt" value="" />
+            <input type="email" name="email" required placeholder="Email для чека" class="price-email-input" />
             <button type="submit" class="btn btn-red" style="width:100%; justify-content:center; border:none; cursor:pointer;">Занять место</button>
           </form>
         </div>
@@ -394,6 +396,24 @@
 <script>
   var tbankOrderId = document.getElementById('tbankOrderId');
   if (tbankOrderId) { tbankOrderId.value = 'ws-' + Date.now(); }
+
+  function prepareAndPay(form) {
+    var email = form.querySelector('input[name="email"]').value;
+    var amountKopecks = Math.round(parseFloat(form.querySelector('input[name="amount"]').value) * 100);
+    var receipt = {
+      Email: email,
+      Taxation: "usn_income",
+      Items: [{
+        Name: "Участие в воркшопе «Нейрокреатор на миллион»",
+        Price: amountKopecks,
+        Quantity: 1,
+        Amount: amountKopecks,
+        Tax: "none"
+      }]
+    };
+    form.querySelector('input[name="receipt"]').value = JSON.stringify(receipt);
+    pay(form);
+  }
 </script>
 </body>
 </html>
