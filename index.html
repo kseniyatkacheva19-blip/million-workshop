@@ -242,7 +242,7 @@
           <span class="price-date">9 и 10 января · 13:00 МСК</span>
           <span class="eyebrow">Билет на воркшоп</span>
           <div class="price-old">15 990 ₽</div>
-          <div class="price-new">1 ₽ <span>/ тестовая оплата</span></div>
+          <div class="price-new">1 690 ₽ <span>/ участие</span></div>
           <ul class="price-list">
             <li>Живой эфир + запись навсегда</li>
             <li>Все инструкции и промпты с эфира документами в подарок</li>
@@ -399,15 +399,15 @@
       btn.disabled = true;
       btn.textContent = 'Секунду…';
 
-      fetch('https://tbank-init-server.onrender.com/init-workshop-test', {
+      fetch('https://tbank-init-server.onrender.com/init', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: email })
+        body: JSON.stringify({ email: email, expectedAmount: 169000 })
       })
         .then(function (r) { return r.json(); })
         .then(function (data) {
-          if (data.Success && Number(data.Amount) !== 100) {
-            data = { Success: false, Message: "Тестовая сумма не подтверждена. Оплата не открыта." };
+          if (data.Success && Number(data.Amount) !== 169000) {
+            data = { Success: false, Message: "Сумма не подтверждена. Оплата не открыта." };
           }
           if (data.Success && data.PaymentURL) {
             window.location.href = data.PaymentURL;
